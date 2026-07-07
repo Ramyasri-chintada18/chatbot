@@ -1,0 +1,105 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
+
+:root {
+  /* Fonts */
+  --font-display: 'Outfit', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'Fira Code', monospace;
+
+  /* Claude Warm Light Theme Colors */
+  --claude-bg: #f9f8f6;
+  --claude-sidebar: #f1efe9;
+  --claude-text: #191919;
+  --claude-text-muted: #5e5e5c;
+  --claude-border: #e2dfd7;
+  --claude-accent: #cc5a01; /* Anthropic Orange */
+  --claude-accent-hover: #b04c00;
+  --claude-accent-soft: rgba(204, 90, 1, 0.1);
+  --claude-card: #ffffff;
+  --claude-input-bg: #ffffff;
+  --claude-msg-user: #f1efe9;
+  --claude-msg-ai: transparent;
+  --claude-shadow: 0 4px 20px -2px rgba(25, 25, 25, 0.05), 0 2px 8px -1px rgba(25, 25, 25, 0.03);
+}
+
+[data-theme='dark'] {
+  /* Claude Warm Dark Theme Colors */
+  --claude-bg: #141413;
+  --claude-sidebar: #1e1e1c;
+  --claude-text: #e3e3e2;
+  --claude-text-muted: #9e9e9c;
+  --claude-border: #2e2e2b;
+  --claude-accent: #e66a08;
+  --claude-accent-hover: #ff7f22;
+  --claude-accent-soft: rgba(230, 106, 8, 0.15);
+  --claude-card: #1c1c1b;
+  --claude-input-bg: #1e1e1c;
+  --claude-msg-user: #222220;
+  --claude-msg-ai: transparent;
+  --claude-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.3), 0 2px 8px -1px rgba(0, 0, 0, 0.2);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--claude-bg);
+  color: var(--claude-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1), color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--claude-text);
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+  color: inherit;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.fade-in {
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.slide-in-right {
+  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--claude-border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--claude-text-muted);
+}
