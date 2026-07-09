@@ -1,13 +1,38 @@
-import motor.motor_asyncio
-from beanie import init_beanie
+import sqlite3
+import asyncio
 from app.config.settings import settings
-from app.models.Conversation import Conversation
-from app.models.Message import Message
+
+def init_db_sync():
+    db_path = settings.SQLITE_URL
+    with sqlite3.connect(db_path) as conn:
+        cursor = conn.cursor()
+        
+        # Enable Foreign Key support in SQLite
+        cursor.execute("PRAGMA foreign_keys = ON;")
+        
+        # Create Conversations table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS conversations (
+                id TEXT PRIMARY KEY,
+                title TEXT,
+                created_at TEXT,
+                updated_at TEXT
+            )
+        """)
+        
+        # Create Messages table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS messages (
+                id TEXT PRIMARY KEY,
+                conversation_id TEXT,
+                role TEXT,
+                content TEXT,
+                created_at TEXT,
+                FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
+            )
+        """)
+        conn.commit()
 
 async def init_db():
-    # Initialize Motor client and Beanie ODM
-    client = motor.motor_asyncio.AsyncIOMotorClient(settings.MONGODB_URL)
-    # Patch client to avoid dynamic attribute access returning a non-callable MotorDatabase
-    client.append_metadata = lambda *args, **kwargs: None
-    db = client.get_default_database()
-    await init_beanie(database=db, document_models=[Conversation, Message])
+    # Initialize SQLite database schema
+    await asyncio.to_thread(init_db_sync)

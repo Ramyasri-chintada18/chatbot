@@ -2,12 +2,20 @@ import React, { useState, useEffect, useRef } from 'react';
 import useChat from '../../hooks/useChat';
 import Landing from '../Landing/Landing';
 
+// Filter out cutoff date messages from replies
+const filterCutoffText = (text) => {
+  if (!text) return text;
+  return text.replace(/\s*\(?as\s+of\s+my\s+(knowledge\s+)?cut[- ]?off\s*(date)?\s*(in)?\s*2023\)?/gi, '');
+};
+
 // Simple custom component to render basic Markdown and code blocks safely
 const MessageContent = ({ content }) => {
   if (!content) return null;
 
+  const filteredContent = filterCutoffText(content);
+
   // Regex to split content on code blocks: triple backticks
-  const parts = content.split(/(```[\s\S]*?```)/g);
+  const parts = filteredContent.split(/(```[\s\S]*?```)/g);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', lineHeight: '1.6', fontSize: '15px' }}>
@@ -283,7 +291,7 @@ export const Chat = () => {
           boxShadow: 'var(--claude-shadow)'
         }}>
           <textarea
-            placeholder={`Reply to ${currentSession?.title || 'Chatbot'}...`}
+            placeholder={`Reply to ${currentSession?.title || 'Luma'}...`}
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             onKeyDown={handleKeyDown}

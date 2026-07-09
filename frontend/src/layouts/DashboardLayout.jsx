@@ -1,13 +1,62 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import useChat from '../hooks/useChat';
 import ThemeContext from '../context/ThemeContext';
 
 export const DashboardLayout = ({ children }) => {
-  const { sessions, currentSession, selectSession, startNewChat, deleteSession } = useChat();
+  const { sessions, currentSession, selectSession, startNewChat, deleteSession, sendMessage, isSending } = useChat();
   const { theme, toggleTheme } = useContext(ThemeContext);
   const navigate = useNavigate();
   const location = useLocation();
+
+  const [showSuggestionsDropdown, setShowSuggestionsDropdown] = useState(false);
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      const trigger = document.getElementById('suggestions-menu-trigger');
+      const menu = document.getElementById('suggestions-dropdown-menu');
+      if (trigger && menu) {
+        if (!trigger.contains(e.target) && !menu.contains(e.target)) {
+          setShowSuggestionsDropdown(false);
+        }
+      } else {
+        setShowSuggestionsDropdown(false);
+      }
+    };
+    if (showSuggestionsDropdown) {
+      window.addEventListener('click', handleOutsideClick);
+    }
+    return () => {
+      window.removeEventListener('click', handleOutsideClick);
+    };
+  }, [showSuggestionsDropdown]);
+
+  const suggestionCards = [
+    {
+      title: 'Coding Assistant',
+      desc: 'Help with writing, refactoring, and debugging code.',
+      prompt: 'Act as a professional Coding Assistant. Help me write, optimize, or debug code. Share best practices and explain details clearly.'
+    },
+    {
+      title: 'Content Creator Assistant',
+      desc: 'Help with copywriting, articles, and creative drafting.',
+      prompt: 'Act as a Content Creator Assistant. Help me brainstorm ideas, write engaging copy, or draft articles and social media posts.'
+    },
+    {
+      title: 'Research Assistant',
+      desc: 'Help with summarizing, analyzing, and finding information.',
+      prompt: 'Act as a Research Assistant. Help me analyze documentation, summarize complex topics, and find key facts efficiently.'
+    }
+  ];
+
+  const handleSuggestionClick = (promptText) => {
+    if (isSending) return;
+    sendMessage(promptText);
+    setShowSuggestionsDropdown(false);
+    if (location.pathname !== '/dashboard/chat') {
+      navigate('/dashboard/chat');
+    }
+  };
 
   // Navigate to New Chat page
   const handleNewChat = () => {
@@ -73,7 +122,7 @@ export const DashboardLayout = ({ children }) => {
             fontWeight: '600',
             letterSpacing: '-0.3px',
             color: 'var(--claude-text)'
-          }}>Chatbot Workspace</span>
+          }}>Luma</span>
         </div>
 
         {/* Action Button: New Chat */}
@@ -120,100 +169,217 @@ export const DashboardLayout = ({ children }) => {
           padding: '0 8px 16px 8px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '4px'
+          gap: '16px'
         }}>
+          {/* Prompt Templates (Dropdown menu) */}
           <div style={{
-            fontSize: '11px',
-            fontWeight: '600',
-            textTransform: 'uppercase',
-            letterSpacing: '0.5px',
-            color: 'var(--claude-text-muted)',
-            padding: '8px 12px 4px 12px'
-          }}>Recent Chats</div>
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '4px 12px',
+            position: 'relative'
+          }}>
+            <span style={{
+              fontSize: '11px',
+              fontWeight: '600',
+              textTransform: 'uppercase',
+              letterSpacing: '0.5px',
+              color: 'var(--claude-text-muted)'
+            }}>Prompt Templates</span>
 
-          {sessions.length === 0 ? (
-            <div style={{
-              fontSize: '13px',
-              color: 'var(--claude-text-muted)',
-              padding: '12px 12px',
-              textAlign: 'center',
-              fontStyle: 'italic'
-            }}>No sessions yet</div>
-          ) : (
-            sessions.map((session) => (
+            {/* Three Dots Button Trigger */}
+            <button
+              id="suggestions-menu-trigger"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowSuggestionsDropdown(prev => !prev);
+              }}
+              style={{
+                backgroundColor: 'transparent',
+                border: 'none',
+                color: 'var(--claude-text-muted)',
+                cursor: 'pointer',
+                padding: '6px',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'all 0.2s'
+              }}
+              onMouseOver={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(0,0,0,0.06)';
+                e.currentTarget.style.color = 'var(--claude-text)';
+              }}
+              onMouseOut={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = 'var(--claude-text-muted)';
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="1.5"></circle>
+                <circle cx="19" cy="12" r="1.5"></circle>
+                <circle cx="5" cy="12" r="1.5"></circle>
+              </svg>
+            </button>
+
+            {/* Floating Dropdown Menu */}
+            {showSuggestionsDropdown && (
               <div
-                key={session.id}
+                id="suggestions-dropdown-menu"
                 style={{
+                  position: 'absolute',
+                  top: '32px',
+                  right: '12px',
+                  width: '240px',
+                  backgroundColor: 'var(--claude-card)',
+                  border: '1px solid var(--claude-border)',
+                  borderRadius: '12px',
+                  padding: '8px',
+                  boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)',
+                  zIndex: 999,
                   display: 'flex',
-                  alignItems: 'center',
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  backgroundColor: isSessionActive(session.id) ? 'var(--claude-border)' : 'transparent',
-                  color: isSessionActive(session.id) ? 'var(--claude-text)' : 'var(--claude-text-muted)',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.2s',
-                  group: 'true',
-                  position: 'relative'
-                }}
-                className="session-list-item"
-                onClick={() => handleSelectSession(session)}
-                onMouseOver={(e) => {
-                  if (!isSessionActive(session.id)) {
-                    e.currentTarget.style.backgroundColor = 'rgba(0,0,0,0.03)';
-                  }
-                  const trash = e.currentTarget.querySelector('.delete-session-btn');
-                  if (trash) trash.style.opacity = '1';
-                }}
-                onMouseOut={(e) => {
-                  if (!isSessionActive(session.id)) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
-                  const trash = e.currentTarget.querySelector('.delete-session-btn');
-                  if (trash) trash.style.opacity = '0';
+                  flexDirection: 'column',
+                  gap: '6px',
+                  animation: 'fadeIn 0.2s ease-out'
                 }}
               >
-                <div style={{
-                  flex: 1,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  fontSize: '13.5px',
-                  marginRight: '20px',
-                  fontWeight: isSessionActive(session.id) ? '500' : '400'
-                }}>
-                  {session.title || 'Untitled Session'}
-                </div>
-                {/* Delete button (shows on hover) */}
-                <button
-                  className="delete-session-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    deleteSession(session.id);
-                  }}
+                {suggestionCards.map((card, idx) => (
+                  <div
+                    key={idx}
+                    onClick={() => handleSuggestionClick(card.prompt)}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                      textAlign: 'left',
+                      border: '1px solid transparent'
+                    }}
+                    onMouseOver={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--claude-sidebar)';
+                      e.currentTarget.style.borderColor = 'var(--claude-border)';
+                    }}
+                    onMouseOut={(e) => {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                      e.currentTarget.style.borderColor = 'transparent';
+                    }}
+                  >
+                    <div style={{
+                      fontSize: '12.5px',
+                      fontWeight: '550',
+                      color: 'var(--claude-text)',
+                      marginBottom: '2px'
+                    }}>{card.title}</div>
+                    <div style={{
+                      fontSize: '11px',
+                      color: 'var(--claude-text-muted)',
+                      lineHeight: '1.3'
+                    }}>{card.desc}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Recent Chats Section */}
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px'
+          }}>
+            <div style={{
+              fontSize: '11px',
+              fontWeight: '600',
+              textTransform: 'uppercase',
+              letterSpacing: '0.5px',
+              color: 'var(--claude-text-muted)',
+              padding: '8px 12px 4px 12px'
+            }}>Recent Chats</div>
+
+            {sessions.length === 0 ? (
+              <div style={{
+                fontSize: '13px',
+                color: 'var(--claude-text-muted)',
+                padding: '12px 12px',
+                textAlign: 'center',
+                fontStyle: 'italic'
+              }}>No sessions yet</div>
+            ) : (
+              sessions.map((session) => (
+                <div
+                  key={session.id}
                   style={{
-                    position: 'absolute',
-                    right: '12px',
-                    backgroundColor: 'transparent',
-                    border: 'none',
-                    color: 'var(--claude-text-muted)',
-                    cursor: 'pointer',
-                    opacity: 0,
-                    transition: 'opacity 0.2s',
-                    padding: '2px',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center'
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    backgroundColor: isSessionActive(session.id) ? 'var(--claude-border)' : 'transparent',
+                    color: isSessionActive(session.id) ? 'var(--claude-text)' : 'var(--claude-text-muted)',
+                    cursor: 'pointer',
+                    transition: 'background-color 0.2s',
+                    group: 'true',
+                    position: 'relative'
                   }}
-                  onMouseOver={(e) => e.stopPropagation()}
+                  className="session-list-item"
+                  onClick={() => handleSelectSession(session)}
+                  onMouseOver={(e) => {
+                    if (!isSessionActive(session.id)) {
+                      e.currentTarget.style.backgroundColor = 'rgba(0,0,0,0.03)';
+                    }
+                    const trash = e.currentTarget.querySelector('.delete-session-btn');
+                    if (trash) trash.style.opacity = '1';
+                  }}
+                  onMouseOut={(e) => {
+                    if (!isSessionActive(session.id)) {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                    }
+                    const trash = e.currentTarget.querySelector('.delete-session-btn');
+                    if (trash) trash.style.opacity = '0';
+                  }}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                  </svg>
-                </button>
-              </div>
-            ))
-          )}
+                  <div style={{
+                    flex: 1,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    fontSize: '13.5px',
+                    marginRight: '20px',
+                    fontWeight: isSessionActive(session.id) ? '500' : '400'
+                  }}>
+                    {session.title || 'Untitled Session'}
+                  </div>
+                  {/* Delete button (shows on hover) */}
+                  <button
+                    className="delete-session-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteSession(session.id);
+                    }}
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      backgroundColor: 'transparent',
+                      border: 'none',
+                      color: 'var(--claude-text-muted)',
+                      cursor: 'pointer',
+                      opacity: 0,
+                      transition: 'opacity 0.2s',
+                      padding: '2px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                    onMouseOver={(e) => e.stopPropagation()}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
         </div>
 
         {/* Sidebar Footer (Theme controls & Profile card) */}

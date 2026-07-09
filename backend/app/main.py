@@ -25,4 +25,4 @@ app.include_router(api_router)
 
 @app.get("/")
 def read_root():
-    return {"message": "Welcome to Chatbot API", "project": settings.PROJECT_NAME}
+    return {"message": "Welcome to Luma API", "project": settings.PROJECT_NAME}

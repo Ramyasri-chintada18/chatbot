@@ -1,55 +1,115 @@
+import sqlite3
+import uuid
+import asyncio
+from datetime import datetime
 from typing import List, Optional
+from app.config.settings import settings
 from app.models.Conversation import Conversation
 from app.models.Message import Message
-from datetime import datetime
+
+def execute_query(query: str, params: tuple = (), commit: bool = False, fetchall: bool = False, fetchone: bool = False):
+    db_path = settings.SQLITE_URL
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        # Enable Foreign Key support in SQLite
+        conn.execute("PRAGMA foreign_keys = ON;")
+        cursor = conn.cursor()
+        cursor.execute(query, params)
+        if commit:
+            conn.commit()
+        if fetchall:
+            return [dict(row) for row in cursor.fetchall()]
+        if fetchone:
+            row = cursor.fetchone()
+            return dict(row) if row else None
+        return None
+
+async def run_query(query: str, params: tuple = (), commit: bool = False, fetchall: bool = False, fetchone: bool = False):
+    return await asyncio.to_thread(execute_query, query, params, commit, fetchall, fetchone)
 
 class ConversationRepository:
     @staticmethod
+    def _to_conversation(row: dict) -> Conversation:
+        return Conversation(
+            id=row["id"],
+            title=row["title"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            updated_at=datetime.fromisoformat(row["updated_at"])
+        )
+
+    @staticmethod
+    def _to_message(row: dict) -> Message:
+        return Message(
+            id=row["id"],
+            conversation_id=row["conversation_id"],
+            role=row["role"],
+            content=row["content"],
+            created_at=datetime.fromisoformat(row["created_at"])
+        )
+
+    @staticmethod
     async def create_conversation(title: Optional[str] = None) -> Conversation:
         title = title or "New Conversation"
-        conv = Conversation(title=title)
-        await conv.insert()
-        return conv
+        conv_id = str(uuid.uuid4())
+        now = datetime.utcnow()
+        await run_query(
+            "INSERT INTO conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)",
+            (conv_id, title, now.isoformat(), now.isoformat()),
+            commit=True
+        )
+        return Conversation(id=conv_id, title=title, created_at=now, updated_at=now)
 
     @staticmethod
     async def get_conversation(conv_id: str) -> Optional[Conversation]:
-        return await Conversation.get(conv_id)
+        row = await run_query("SELECT * FROM conversations WHERE id = ?", (conv_id,), fetchone=True)
+        return ConversationRepository._to_conversation(row) if row else None
 
     @staticmethod
     async def list_conversations() -> List[Conversation]:
-        return await Conversation.find_all().sort("-updated_at").to_list()
+        rows = await run_query("SELECT * FROM conversations ORDER BY updated_at DESC", fetchall=True)
+        return [ConversationRepository._to_conversation(row) for row in rows]
 
     @staticmethod
     async def delete_conversation(conv_id: str) -> bool:
-        conv = await Conversation.get(conv_id)
-        if not conv:
+        row = await run_query("SELECT id FROM conversations WHERE id = ?", (conv_id,), fetchone=True)
+        if not row:
             return False
-        # Delete associated messages
-        await Message.find(Message.conversation_id == conv_id).delete()
-        await conv.delete()
+        await run_query("DELETE FROM conversations WHERE id = ?", (conv_id,), commit=True)
         return True
 
     @staticmethod
     async def create_message(conv_id: str, role: str, content: str) -> Message:
         # Update conversation's updated_at timestamp
-        conv = await Conversation.get(conv_id)
-        if conv:
-            conv.updated_at = datetime.utcnow()
-            await conv.save()
-
-        msg = Message(conversation_id=conv_id, role=role, content=content)
-        await msg.insert()
-        return msg
+        now = datetime.utcnow()
+        await run_query(
+            "UPDATE conversations SET updated_at = ? WHERE id = ?",
+            (now.isoformat(), conv_id),
+            commit=True
+        )
+        msg_id = str(uuid.uuid4())
+        await run_query(
+            "INSERT INTO messages (id, conversation_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)",
+            (msg_id, conv_id, role, content, now.isoformat()),
+            commit=True
+        )
+        return Message(id=msg_id, conversation_id=conv_id, role=role, content=content, created_at=now)
 
     @staticmethod
     async def get_messages(conv_id: str) -> List[Message]:
-        return await Message.find(Message.conversation_id == conv_id).sort("created_at").to_list()
+        rows = await run_query(
+            "SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at ASC",
+            (conv_id,),
+            fetchall=True
+        )
+        return [ConversationRepository._to_message(row) for row in rows]
 
     @staticmethod
     async def clear_messages(conv_id: str) -> bool:
-        await Message.find(Message.conversation_id == conv_id).delete()
-        conv = await Conversation.get(conv_id)
-        if conv:
-            conv.updated_at = datetime.utcnow()
-            await conv.save()
+        await run_query("DELETE FROM messages WHERE conversation_id = ?", (conv_id,), commit=True)
+        now = datetime.utcnow()
+        await run_query(
+            "UPDATE conversations SET updated_at = ? WHERE id = ?",
+            (now.isoformat(), conv_id),
+            commit=True
+        )
         return True

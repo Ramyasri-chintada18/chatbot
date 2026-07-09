@@ -1,11 +1,8 @@
 from datetime import datetime
-from beanie import Document
-from pydantic import Field
+from pydantic import BaseModel, Field
 
-class Conversation(Document):
-    title: str = Field(default="New Conversation")
+class Conversation(BaseModel):
+    id: str
+    title: str = "New Conversation"
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
-
-    class Settings:
-        name = "conversations"

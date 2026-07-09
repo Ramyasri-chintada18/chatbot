@@ -4,35 +4,8 @@ import useChat from '../../hooks/useChat';
 export const Landing = () => {
   const { sendMessage, isSending } = useChat();
   const [prompt, setPrompt] = useState('');
-  const [selectedModel, setSelectedModel] = useState('Llama 3.1 8B');
 
-  const suggestionCards = [
-    {
-      title: 'Analyze database schema',
-      desc: 'Formulate SQL relationships for an orders dataset.',
-      prompt: 'Can you show me how to design a relational database schema for an e-commerce platform with orders, users, and products? Provide the SQL DDL commands.'
-    },
-    {
-      title: 'Explain standard algorithms',
-      desc: 'Trace simple quicksort logic using examples.',
-      prompt: 'Explain how the Quicksort algorithm works step-by-step with a small array example. What is its time complexity?'
-    },
-    {
-      title: 'Refactor code loops',
-      desc: 'Improve execution speed and general readability.',
-      prompt: 'Here is some nested loop logic. Can you help me optimize it to run in linear time and make it cleaner? [insert your code here]'
-    },
-    {
-      title: 'Draft feature announcement',
-      desc: 'Write warm copy detailing a new release.',
-      prompt: 'Write a persuasive product update newsletter notifying active users about a new AI assistant feature we just added. Keep it clean and encouraging.'
-    }
-  ];
 
-  const handleSuggestionClick = (suggestionText) => {
-    if (isSending) return;
-    sendMessage(suggestionText);
-  };
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -61,37 +34,7 @@ export const Landing = () => {
       margin: '0 auto',
       animation: 'fadeIn 0.5s ease-out'
     }}>
-      {/* Target Model Tabs Selector */}
-      <div style={{
-        display: 'flex',
-        gap: '4px',
-        backgroundColor: 'var(--claude-sidebar)',
-        padding: '3px',
-        borderRadius: '20px',
-        marginBottom: '40px',
-        border: '1px solid var(--claude-border)'
-      }}>
-        {['Llama 3.1 8B', 'Sonnet 3.5 (Mock)'].map((model) => (
-          <button
-            key={model}
-            onClick={() => setSelectedModel(model)}
-            style={{
-              padding: '6px 16px',
-              borderRadius: '16px',
-              border: 'none',
-              backgroundColor: selectedModel === model ? 'var(--claude-card)' : 'transparent',
-              color: selectedModel === model ? 'var(--claude-text)' : 'var(--claude-text-muted)',
-              fontSize: '12.5px',
-              fontWeight: '500',
-              cursor: 'pointer',
-              transition: 'all 0.2s',
-              boxShadow: selectedModel === model ? '0 1px 3px rgba(0,0,0,0.05)' : 'none'
-            }}
-          >
-            {model}
-          </button>
-        ))}
-      </div>
+
 
       {/* Main Greet Header Title */}
       <h1 style={{
@@ -141,33 +84,9 @@ export const Landing = () => {
 
         <div style={{
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-end',
           alignItems: 'center'
         }}>
-          {/* Mock attachment buttons */}
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              title="Add attachment"
-              style={{
-                backgroundColor: 'transparent',
-                border: 'none',
-                color: 'var(--claude-text-muted)',
-                cursor: 'pointer',
-                padding: '6px',
-                borderRadius: '6px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transition: 'background-color 0.2s'
-              }}
-              onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--claude-sidebar)'}
-              onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
-              </svg>
-            </button>
-          </div>
 
           {/* Dispatch Submit button */}
           <button
@@ -207,53 +126,7 @@ export const Landing = () => {
         </div>
       </div>
 
-      {/* Suggestion Cards Container */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-        gap: '16px',
-        width: '100%'
-      }}>
-        {suggestionCards.map((card, idx) => (
-          <div
-            key={idx}
-            onClick={() => handleSuggestionClick(card.prompt)}
-            style={{
-              backgroundColor: 'var(--claude-card)',
-              border: '1px solid var(--claude-border)',
-              borderRadius: '12px',
-              padding: '16px',
-              cursor: 'pointer',
-              transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              textAlign: 'left'
-            }}
-            onMouseOver={(e) => {
-              e.currentTarget.style.borderColor = 'var(--claude-accent)';
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.boxShadow = 'var(--claude-shadow)';
-            }}
-            onMouseOut={(e) => {
-              e.currentTarget.style.borderColor = 'var(--claude-border)';
-              e.currentTarget.style.transform = 'none';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-          >
-            <div style={{
-              fontSize: '14.5px',
-              fontWeight: '520',
-              color: 'var(--claude-text)'
-            }}>{card.title}</div>
-            <div style={{
-              fontSize: '12.5px',
-              color: 'var(--claude-text-muted)',
-              lineHeight: '1.4'
-            }}>{card.desc}</div>
-          </div>
-        ))}
-      </div>
+
     </div>
   );
 };

@@ -1,3 +1,13 @@
+# Environment and Secrets
+backend/.env
+
+# Local Databases
+backend/*.db
+
+# Python Cache and Environments
+backend/__pycache__/
+backend/**/*.pyc
+backend/.venv/
 # Logs
 logs
 *.log

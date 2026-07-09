@@ -67,7 +67,7 @@ class GroqService:
             
             # 3. Default mock response
             return (
-                f"Hello! This is a mock response from the Chatbot backend since `GROQ_API_KEY` is not configured.\n\n"
+                f"Hello! This is a mock response from the Luma backend since `GROQ_API_KEY` is not configured.\n\n"
                 f"You asked: **\"{user_msg}\"**\n\n"
                 f"To query live models, please configure a valid `GROQ_API_KEY` inside your `backend/.env` configuration."
             )
@@ -80,7 +80,7 @@ class GroqService:
             ]
             chat_completion = await self.client.chat.completions.create(
                 messages=formatted_messages,
-                model="llama3-8b-8192",
+                model="llama-3.1-8b-instant",
             )
             return chat_completion.choices[0].message.content
         except Exception as e:
