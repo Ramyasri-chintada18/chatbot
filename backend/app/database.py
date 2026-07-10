@@ -3,10 +3,25 @@ import uuid
 import asyncio
 from datetime import datetime
 from typing import List, Optional
-from app.config.settings import settings
-from app.models.Conversation import Conversation
-from app.models.Message import Message
+from pydantic import BaseModel, Field
+from app.config import settings
 
+# --- Pydantic Data Models ---
+class Conversation(BaseModel):
+    id: str
+    title: str = "New Conversation"
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class Message(BaseModel):
+    id: str
+    conversation_id: str
+    role: str  # user, assistant, system
+    content: str
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+# --- SQLite Query Execution Helpers ---
 def execute_query(query: str, params: tuple = (), commit: bool = False, fetchall: bool = False, fetchone: bool = False):
     db_path = settings.SQLITE_URL
     with sqlite3.connect(db_path) as conn:
@@ -27,6 +42,42 @@ def execute_query(query: str, params: tuple = (), commit: bool = False, fetchall
 async def run_query(query: str, params: tuple = (), commit: bool = False, fetchall: bool = False, fetchone: bool = False):
     return await asyncio.to_thread(execute_query, query, params, commit, fetchall, fetchone)
 
+
+# --- Database Schema Initialization ---
+def init_db_sync():
+    db_path = settings.SQLITE_URL
+    with sqlite3.connect(db_path) as conn:
+        cursor = conn.cursor()
+        cursor.execute("PRAGMA foreign_keys = ON;")
+        
+        # Create Conversations table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS conversations (
+                id TEXT PRIMARY KEY,
+                title TEXT,
+                created_at TEXT,
+                updated_at TEXT
+            )
+        """)
+        
+        # Create Messages table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS messages (
+                id TEXT PRIMARY KEY,
+                conversation_id TEXT,
+                role TEXT,
+                content TEXT,
+                created_at TEXT,
+                FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
+            )
+        """)
+        conn.commit()
+
+async def init_db():
+    await asyncio.to_thread(init_db_sync)
+
+
+# --- CRUD Operations Repository ---
 class ConversationRepository:
     @staticmethod
     def _to_conversation(row: dict) -> Conversation:
@@ -79,7 +130,6 @@ class ConversationRepository:
 
     @staticmethod
     async def create_message(conv_id: str, role: str, content: str) -> Message:
-        # Update conversation's updated_at timestamp
         now = datetime.utcnow()
         await run_query(
             "UPDATE conversations SET updated_at = ? WHERE id = ?",

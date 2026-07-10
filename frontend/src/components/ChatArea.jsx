@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import useChat from '../../hooks/useChat';
-import Landing from '../Landing/Landing';
+import { useChat } from '../context/AppContext';
 
 // Filter out cutoff date messages from replies
 const filterCutoffText = (text) => {
@@ -8,20 +7,16 @@ const filterCutoffText = (text) => {
   return text.replace(/\s*\(?as\s+of\s+my\s+(knowledge\s+)?cut[- ]?off\s*(date)?\s*(in)?\s*2023\)?/gi, '');
 };
 
-// Simple custom component to render basic Markdown and code blocks safely
+// Safe Markdown and Code block component
 const MessageContent = ({ content }) => {
   if (!content) return null;
-
   const filteredContent = filterCutoffText(content);
-
-  // Regex to split content on code blocks: triple backticks
   const parts = filteredContent.split(/(```[\s\S]*?```)/g);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', lineHeight: '1.6', fontSize: '15px' }}>
       {parts.map((part, index) => {
         if (part.startsWith('```')) {
-          // It's a code block
           const match = part.match(/```(\w*)\n([\s\S]*?)```/);
           const lang = match ? match[1] : '';
           const code = match ? match[2].trim() : part.replace(/```/g, '').trim();
@@ -93,8 +88,7 @@ const MessageContent = ({ content }) => {
             </div>
           );
         } else {
-          // Standard text paragraph
-          // Replace inline ticks `code`
+          // Standard text paragraph with inline code formatting
           const inlineParts = part.split(/(`[^`]+`)/g);
 
           return (
@@ -128,19 +122,22 @@ const MessageContent = ({ content }) => {
   );
 };
 
-export const Chat = () => {
+
+export const ChatArea = () => {
   const { messages, currentSession, sendMessage, isSending } = useChat();
   const [inputText, setInputText] = useState('');
+  const [landingText, setLandingText] = useState('');
   const messagesEndRef = useRef(null);
 
-  // Auto-scroll messages list to the bottom container
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isSending]);
+    if (currentSession) {
+      scrollToBottom();
+    }
+  }, [messages, isSending, currentSession]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -155,11 +152,127 @@ export const Chat = () => {
     setInputText('');
   };
 
-  // If no session is active, render Landing page greeting suggestions
+  const handleLandingSend = () => {
+    if (!landingText.trim() || isSending) return;
+    sendMessage(landingText);
+    setLandingText('');
+  };
+
+  const handleLandingKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleLandingSend();
+    }
+  };
+
+  // Render Landing State
   if (!currentSession) {
-    return <Landing />;
+    return (
+      <div style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '100%',
+        width: '100%',
+        padding: '40px 24px',
+        overflowY: 'auto',
+        maxWidth: '850px',
+        margin: '0 auto',
+        animation: 'fadeIn 0.5s ease-out'
+      }}>
+        {/* Header greeting */}
+        <h1 style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: '36px',
+          fontWeight: '500',
+          color: 'var(--claude-text)',
+          textAlign: 'center',
+          marginBottom: '48px',
+          letterSpacing: '-0.5px'
+        }}>
+          How can I help you today?
+        </h1>
+
+        {/* Input box */}
+        <div style={{
+          width: '100%',
+          backgroundColor: 'var(--claude-card)',
+          border: '1px solid var(--claude-border)',
+          borderRadius: '16px',
+          padding: '16px 20px 12px 20px',
+          boxShadow: 'var(--claude-shadow)',
+          marginBottom: '48px',
+          transition: 'border-color 0.2s ease',
+          position: 'relative'
+        }}>
+          <textarea
+            placeholder="Ask anything..."
+            value={landingText}
+            onChange={(e) => setLandingText(e.target.value)}
+            onKeyDown={handleLandingKeyDown}
+            disabled={isSending}
+            rows="3"
+            style={{
+              width: '100%',
+              resize: 'none',
+              border: 'none',
+              fontSize: '16px',
+              backgroundColor: 'transparent',
+              color: 'var(--claude-text)',
+              outline: 'none',
+              lineHeight: '1.5',
+              fontFamily: 'var(--font-sans)',
+              marginBottom: '16px'
+            }}
+          />
+
+          <div style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'center'
+          }}>
+            <button
+              onClick={handleLandingSend}
+              disabled={!landingText.trim() || isSending}
+              style={{
+                backgroundColor: landingText.trim() && !isSending ? 'var(--claude-accent)' : 'var(--claude-border)',
+                color: landingText.trim() && !isSending ? '#fff' : 'var(--claude-text-muted)',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '8px 16px',
+                fontSize: '14px',
+                fontWeight: '550',
+                cursor: landingText.trim() && !isSending ? 'pointer' : 'default',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseOver={(e) => {
+                if (landingText.trim() && !isSending) {
+                  e.currentTarget.style.backgroundColor = 'var(--claude-accent-hover)';
+                }
+              }}
+              onMouseOut={(e) => {
+                if (landingText.trim() && !isSending) {
+                  e.currentTarget.style.backgroundColor = 'var(--claude-accent)';
+                }
+              }}
+            >
+              <span>{isSending ? 'Running...' : 'Send'}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
+  // Render Active Chat State
   return (
     <div style={{
       display: 'flex',
@@ -168,7 +281,7 @@ export const Chat = () => {
       width: '100%',
       position: 'relative'
     }}>
-      {/* Active Conversation Message History Container */}
+      {/* Messages feed */}
       <div style={{
         flex: 1,
         overflowY: 'auto',
@@ -191,7 +304,6 @@ export const Chat = () => {
               animation: 'fadeIn 0.3s ease-out'
             }}
           >
-            {/* Bubble Layout Grid */}
             <div style={{
               display: 'flex',
               gap: '12px',
@@ -199,7 +311,7 @@ export const Chat = () => {
               flexDirection: msg.role === 'user' ? 'row-reverse' : 'row',
               alignItems: 'flex-start'
             }}>
-              {/* Avatar indicator */}
+              {/* Role Avatar */}
               <div style={{
                 width: '30px',
                 height: '30px',
@@ -216,7 +328,7 @@ export const Chat = () => {
                 {msg.role === 'user' ? 'U' : 'AI'}
               </div>
 
-              {/* Message text card bubble */}
+              {/* Message Bubble Card */}
               <div style={{
                 padding: msg.role === 'user' ? '12px 18px' : '6px 0',
                 borderRadius: msg.role === 'user' ? '16px' : '0px',
@@ -268,7 +380,7 @@ export const Chat = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Floating Bottom Prompt Inputs Bar */}
+      {/* Input reply form */}
       <div style={{
         position: 'absolute',
         bottom: 0,
@@ -341,4 +453,4 @@ export const Chat = () => {
   );
 };
 
-export default Chat;
+export default ChatArea;

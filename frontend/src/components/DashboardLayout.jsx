@@ -1,11 +1,10 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import useChat from '../hooks/useChat';
-import ThemeContext from '../context/ThemeContext';
+import { useChat, useTheme } from '../context/AppContext';
 
 export const DashboardLayout = ({ children }) => {
   const { sessions, currentSession, selectSession, startNewChat, deleteSession, sendMessage, isSending } = useChat();
-  const { theme, toggleTheme } = useContext(ThemeContext);
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -58,7 +57,6 @@ export const DashboardLayout = ({ children }) => {
     }
   };
 
-  // Navigate to New Chat page
   const handleNewChat = () => {
     startNewChat();
     navigate('/dashboard/chat');
@@ -69,7 +67,6 @@ export const DashboardLayout = ({ children }) => {
     navigate('/dashboard/chat');
   };
 
-  // Check if session link is active in layout
   const isSessionActive = (sessionId) => {
     return currentSession?.id === sessionId && location.pathname === '/dashboard/chat';
   };
@@ -317,10 +314,8 @@ export const DashboardLayout = ({ children }) => {
                     color: isSessionActive(session.id) ? 'var(--claude-text)' : 'var(--claude-text-muted)',
                     cursor: 'pointer',
                     transition: 'background-color 0.2s',
-                    group: 'true',
                     position: 'relative'
                   }}
-                  className="session-list-item"
                   onClick={() => handleSelectSession(session)}
                   onMouseOver={(e) => {
                     if (!isSessionActive(session.id)) {
@@ -382,7 +377,7 @@ export const DashboardLayout = ({ children }) => {
           </div>
         </div>
 
-        {/* Sidebar Footer (Theme controls & Profile card) */}
+        {/* Sidebar Footer (Theme controls) */}
         <div style={{
           padding: '16px',
           borderTop: '1px solid var(--claude-border)',
@@ -430,32 +425,6 @@ export const DashboardLayout = ({ children }) => {
               </>
             )}
           </button>
-
-          {/* User profile details block */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            padding: '4px'
-          }}>
-            <div style={{
-              width: '28px',
-              height: '28px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--claude-text-muted)',
-              color: 'var(--claude-sidebar)',
-              fontSize: '11px',
-              fontWeight: '600',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textTransform: 'uppercase'
-            }}>RS</div>
-            <div style={{ overflow: 'hidden' }}>
-              <div style={{ fontSize: '13px', fontWeight: '500', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>Ramya Sri</div>
-              <div style={{ fontSize: '11px', color: 'var(--claude-text-muted)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>ramya.sri@workplace.com</div>
-            </div>
-          </div>
         </div>
       </aside>
 

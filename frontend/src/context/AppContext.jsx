@@ -1,7 +1,41 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
-import chatApi from '../api/chatApi';
-import conversationApi from '../api/conversationApi';
+import api from '../api';
 
+// --- Theme Context ---
+const ThemeContext = createContext(null);
+
+export const ThemeProvider = ({ children }) => {
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = localStorage.getItem('theme');
+    return savedTheme || 'light';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('theme', theme);
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
+
+  return (
+    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+};
+
+export const useTheme = () => {
+  const context = useContext(ThemeContext);
+  if (!context) {
+    throw new Error('useTheme must be used within a ThemeProvider');
+  }
+  return context;
+};
+
+
+// --- Chat Context ---
 const ChatContext = createContext(null);
 
 export const ChatProvider = ({ children }) => {
@@ -11,21 +45,19 @@ export const ChatProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
 
-  // Fetch all sessions from the server
   const fetchSessions = useCallback(async () => {
     try {
-      const response = await chatApi.getSessions();
+      const response = await api.getSessions();
       setSessions(response || []);
     } catch (error) {
       console.error('Failed to fetch chat sessions:', error);
     }
   }, []);
 
-  // Fetch messages for a specific session code
   const fetchMessages = useCallback(async (sessionId) => {
     setIsLoading(true);
     try {
-      const response = await conversationApi.getConversationHistory(sessionId);
+      const response = await api.getConversationHistory(sessionId);
       setMessages(response || []);
     } catch (error) {
       console.error('Failed to fetch conversation history:', error);
@@ -35,7 +67,6 @@ export const ChatProvider = ({ children }) => {
     }
   }, []);
 
-  // Select/activate a session
   const selectSession = useCallback(async (session) => {
     setCurrentSession(session);
     if (session) {
@@ -45,16 +76,14 @@ export const ChatProvider = ({ children }) => {
     }
   }, [fetchMessages]);
 
-  // Restart space to empty chat (New Chat)
   const startNewChat = useCallback(() => {
     setCurrentSession(null);
     setMessages([]);
   }, []);
 
-  // Delete a session
   const deleteSession = useCallback(async (sessionId) => {
     try {
-      await chatApi.deleteSession(sessionId);
+      await api.deleteSession(sessionId);
       await fetchSessions();
       if (currentSession?.id === sessionId) {
         startNewChat();
@@ -64,7 +93,6 @@ export const ChatProvider = ({ children }) => {
     }
   }, [currentSession, fetchSessions, startNewChat]);
 
-  // Send a message
   const sendMessage = useCallback(async (content) => {
     if (!content.trim() || isSending) return;
     setIsSending(true);
@@ -72,17 +100,14 @@ export const ChatProvider = ({ children }) => {
     let activeSession = currentSession;
 
     try {
-      // 1. If no active session, create one first
       if (!activeSession) {
         const titlePrompt = content.length > 30 ? content.slice(0, 30) + '...' : content;
-        const createRes = await chatApi.createSession({ title: titlePrompt });
+        const createRes = await api.createSession({ title: titlePrompt });
         activeSession = createRes;
         setCurrentSession(activeSession);
-        // Add to active sessions list immediately
         setSessions(prev => [activeSession, ...prev]);
       }
 
-      // 2. Append the user message optimistically
       const userMsg = {
         id: `user-${Date.now()}`,
         role: 'user',
@@ -91,20 +116,15 @@ export const ChatProvider = ({ children }) => {
       };
       setMessages(prev => [...prev, userMsg]);
 
-      // 3. Send message payload to server
-      const assistantReply = await chatApi.sendMessage(activeSession.id, { message: content });
+      const assistantReply = await api.sendMessage(activeSession.id, { message: content });
       
-      // 4. Update messages with the conversation state returned
       if (assistantReply) {
         setMessages(prev => [...prev, assistantReply]);
       }
       
-      // 5. Refresh sessions list to keep timestamp/titles fresh
       await fetchSessions();
-      
     } catch (error) {
       console.error('Failed to send message:', error);
-      // Append an system error bubble
       const errMsg = {
         id: `error-${Date.now()}`,
         role: 'system',
@@ -117,7 +137,6 @@ export const ChatProvider = ({ children }) => {
     }
   }, [currentSession, isSending, fetchSessions]);
 
-  // Load sessions list on initial mount
   useEffect(() => {
     fetchSessions();
   }, [fetchSessions]);
@@ -141,4 +160,21 @@ export const ChatProvider = ({ children }) => {
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 };
 
-export default ChatContext;
+export const useChat = () => {
+  const context = useContext(ChatContext);
+  if (!context) {
+    throw new Error('useChat must be used within a ChatProvider');
+  }
+  return context;
+};
+
+// --- Combined Provider for simple imports ---
+export const AppProvider = ({ children }) => {
+  return (
+    <ThemeProvider>
+      <ChatProvider>
+        {children}
+      </ChatProvider>
+    </ThemeProvider>
+  );
+};

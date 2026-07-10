@@ -1,6 +1,7 @@
 from groq import AsyncGroq
-from app.config.settings import settings
 import logging
+from app.config import settings
+from app.database import ConversationRepository, Message
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +16,6 @@ class GroqService:
 
     async def generate_response(self, messages: list) -> str:
         if not self.client:
-            # Mock mode fallback
             user_msg = messages[-1]["content"] if messages else ""
             user_msg_lower = user_msg.lower()
             
@@ -73,7 +73,6 @@ class GroqService:
             )
 
         try:
-            # Format messages schema for Groq API
             formatted_messages = [
                 {"role": m.get("role", "user"), "content": m.get("content", "")}
                 for m in messages
@@ -86,3 +85,17 @@ class GroqService:
         except Exception as e:
             logger.error(f"Error calling Groq API: {e}")
             raise e
+
+
+class ChatService:
+    def __init__(self):
+        self.repo = ConversationRepository()
+        self.groq = GroqService()
+
+    async def handle_user_message(self, conv_id: str, content: str) -> Message:
+        await self.repo.create_message(conv_id=conv_id, role="user", content=content)
+        history = await self.repo.get_messages(conv_id)
+        llm_messages = [{"role": msg.role, "content": msg.content} for msg in history]
+        assistant_reply = await self.groq.generate_response(llm_messages)
+        assistant_msg = await self.repo.create_message(conv_id=conv_id, role="assistant", content=assistant_reply)
+        return assistant_msg
